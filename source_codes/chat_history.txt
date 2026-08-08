@@ -1,0 +1,2 @@
+[Fri Apr 10 18:09:48 2026] [BROADCAST] From: C1 | To: ALL | Msg: Hello
+[Fri Apr 10 18:10:11 2026] [PRIVATE] From: C2 | To: C3 | Msg: hi

@@ -1,0 +1,54 @@
+================================================================================
+                          PERFORMANCE ANALYSIS REPORT
+================================================================================
+
+1. METHODOLOGY: METRIC CALCULATION
+Metrics were derived in the 'monitor_performance' function as follows:
+--> CPU Usage (%): Calculated using 'getrusage' (user + system time) divided by 
+  the delta of real-time (CLOCK_MONOTONIC). 
+--> Memory (PSS/RSS): Read from '/proc/self/smaps_rollup'. In 'fork' mode, the 
+  monitor iterates through '/proc' to identify children (PPid == MyPid) and 
+  aggregates their memory to account for the total system impact.
+--> Latency (ms): Measured end-to-end. The client captures a 'timespec' upon 
+  sending; the server echoes it back; the client calculates the delta.
+--> Weighted Average: Calculated as Sum(Metric * Client_Count) / Sum(Client_Count) 
+  to reflect the true impact of high-traffic waves over warm-up periods.
+
+2. TEST RESULTS & JUSTIFICATION
+--> LATENCY:
+  - Thread (Lowest - 2.38ms): Threads share the same address space. Context 
+    switching is faster as page tables do not need to be swapped.
+  - Fork (Middle - 3.09ms): Independent processes require full context switches 
+    which increases overhead.
+  - Select (Highest - 3.72ms): Single-threaded; must handle every socket 
+    sequentially. A delay in one blocks the entire loop.
+
+
+
+--> MEMORY (PSS):
+  - Select (Lowest - 189KB): Only one stack and heap exist.
+  - Thread (Middle - 375KB): Shared heap but unique stack space per thread.
+  - Fork (Highest - 934KB): Every process has a unique address space and 
+    file descriptor table.
+
+3. OBSERVATIONS
+--> Scalability vs Resource: Select is highly efficient for memory but scales 
+  poorly in responsiveness. Threading provides the best balance for chat.
+--> Process Isolation: Fork provides the best fault tolerance; if one client 
+  process crashes due to a payload error, the master and other clients 
+  remain unaffected.
+
+4. BOTTLENECKS
+--> The Select Loop: As the client count increases, the O(N) scan of the 
+  file descriptor set becomes the primary bottleneck, causing latency to 
+  climb even if the CPU is idle.
+--> Memory Fragmentation in Fork: Creating 30+ processes leads to high 
+  VmRSS spikes (reaching ~42MB), which would eventually lead to OOM 
+  (Out of Memory) kills on resource-constrained systems.
+
+5. POTENTIAL OPTIMIZATIONS
+--> Epoll/Kqueue: Moving from Select to Epoll would provide O(1) complexity, 
+  allowing the server to scale to thousands of clients with minimal 
+  latency increase.
+--> Thread Pooling: Pre-allocating a pool of worker threads would eliminate 
+  the overhead of spawning new threads during rapid login/logout bursts.

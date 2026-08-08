@@ -1,0 +1,26 @@
+================================================================================
+                          LEARNINGS AND CHALLENGES
+================================================================================
+
+--> CONCURRENCY & ARCHITECTURE: I learned that architecture choice is a balance 
+  between resource cost and responsiveness. Multiplexing (Select) is perfect 
+  for low-power systems, while Threading is best for high-speed chat.
+
+--> SHARED MEMORY & IPC: Implementing a shared 'clients' array in Fork mode 
+  required mmap() with MAP_SHARED. I learned the critical importance of 
+  PTHREAD_PROCESS_SHARED mutexes; without them, concurrent logins 
+  would cause memory corruption in the shared AuthDB.
+
+--> KERNEL-LEVEL MONITORING: By building the monitor_performance function, 
+  I learned to navigate the Linux /proc filesystem. I now understand the 
+  difference between RSS (total memory) and PSS (proportional memory), 
+  and why PSS is the "truth" in multi-process systems.
+
+--> ASYNCHRONOUS CLI DESIGN: Using select() on the client side allowed me to 
+  monitor stdin and the network socket simultaneously, a fundamental 
+  pattern for all interactive network applications.
+
+--> AUTOMATED BENCHMARKING: I learned that manual testing is insufficient. 
+  Developing shell scripts to scale traffic and Python scripts to 
+  statistically filter spikes (2-Sigma outlier removal) is essential for 
+  scientific performance analysis.
